@@ -1,25 +1,82 @@
 # Flight Delay Prediction
 
-A retrospective machine learning study of US domestic departure delays using 2024 BTS Marketing Carrier On-Time Performance data. A delay is at least 15 minutes; cancelled flights and missing outcomes are excluded.
+This is a personal machine learning project I started during my first year at ENSAI. The goal is to predict whether a domestic flight in the United States will depart with a delay of at least 15 minutes.
 
-## Data and method
+Through this project, I wanted to work with a large real-world dataset, compare different machine learning models and understand which features could help predict flight delays.
 
-7,546,968 flight records were processed, of which 7,444,060 were eligible. January initializes historical statistics. February–August supplies a reproducible random sample of 100,000 eligible flights per month (700,000 total). September–October is validation (1,267,948); November–December is held-out testing (1,239,158).
+## Dataset
 
-Features include cyclic departure time and weekday, distance, scheduled departures in the same airport/hour, and cumulative prior-month delay rates by carrier, origin, destination and route. Rates use a 20-flight prior with mean 0.2. Monthly updates are retrospective and assume prior-month outcomes are available; actual BTS publication latency and schedule availability two hours before departure are not verified. No weather data is used. No same-month outcomes enter the features. The test period is not used for fitting or threshold selection.
+The data comes from the US Bureau of Transportation Statistics (BTS) and covers domestic flights in 2024.
+
+- Over 7.5 million flight records
+- Cancelled flights and flights with missing delay information are excluded
+- 700,000 flights used for training
+
+I chose to split the data chronologically rather than randomly:
+
+- January: initialization of historical statistics
+- February to August: training
+- September and October: validation
+- November and December: testing
+
+## Method
+
+I used Python to process the data, create features and train three models.
+
+The main features are:
+
+- Scheduled departure time and day of the week
+- Flight distance
+- Number of scheduled departures at the same airport during the same hour
+- Historical delay rates by airline, departure airport, arrival airport and route
+
+To avoid data leakage, historical delay rates are calculated using only data from previous months.
+
+I first trained a logistic regression model as a baseline, then compared it with two XGBoost models, with and without historical delay information.
 
 ## Results
 
 | Model | Validation ROC-AUC | Validation AP |
 |---|---:|---:|
-| Logistic regression | 0.6261 | 0.1959 |
-| XGBoost schedule | 0.6377 | 0.2089 |
-| XGBoost enriched | 0.6430 | 0.2197 |
+| Logistic Regression | 0.6261 | 0.1959 |
+| XGBoost (schedule features) | 0.6377 | 0.2089 |
+| XGBoost (with historical features) | 0.6430 | 0.2197 |
 
-The enriched model was selected by validation average precision. The decision threshold (0.2380) maximizes validation F1. Test ROC-AUC: 0.6236; AP: 0.2478 (prevalence baseline 0.1791); precision: 0.2472; recall: 0.4860; F1: 0.3278. Accuracy: 0.6430. The model is not suitable for operational deployment. The gain from enriched features is established on validation, not by comparing against a different test period. Seasonal distribution shift and limited predictors remain important limitations.
+The third model achieved the best results on the validation set.
 
-## Reproduce
+Results on the test set:
 
-Use Python 3.11 or 3.12. Install `pip install -r requirements.txt`. Download the twelve monthly 2024 archives from [BTS](https://www.transtats.bts.gov/) (Marketing Carrier On-Time Performance, beginning January 2018), and place them in `data/raw/`. The loader accepts ZIP archives or extracted official CSVs. Run `python -m src.pipeline` from the repository root. On macOS, XGBoost may require `brew install libomp`.
+- ROC-AUC: 0.6236
+- Average Precision: 0.2478
+- Precision: 24.7%
+- Recall: 48.6%
+- F1-score: 0.3278
+- Accuracy: 64.3%
 
-The four notebooks are executed reports of the pipeline outputs; run them in order after training to regenerate the tables and charts. The committed JSON and CSV contain actual experimental results. Raw data and model binaries are excluded from Git. The model artifact generated locally includes history through December for hypothetical later flights, not for reproducing historical test predictions.
+Adding historical delay information improved the validation results, although predicting flight delays remains difficult with the available features.
+
+## Limitations and possible improvements
+
+The model does not take into account weather conditions, real-time air traffic or unexpected events. Seasonal changes may also affect its performance.
+
+Another limitation is that the availability of historical data and flight schedules at prediction time has not been verified.
+
+Possible improvements include adding weather data, exploring new features and testing other machine learning models.
+
+## Tools
+- Python
+- pandas and NumPy
+- scikit-learn
+- XGBoost
+- Matplotlib
+- Jupyter Notebook
+
+## How to run the project
+1. Install the dependencies:
+   `pip install -r requirements.txt`
+2. Download the 2024 monthly flight data from [BTS](https://www.transtats.bts.gov/) and place the files in `data/raw/`.
+3. Run the pipeline:
+   `python -m src.pipeline`
+4. Run the notebooks in order to explore the results.
+
+The raw datasets and trained model are not included in this repository because of their size.
